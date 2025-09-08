@@ -12,7 +12,7 @@
 
 PG_MODULE_MAGIC;
 
-PG_FUNCTION_INFO_V1(pg_stat_error);
+PG_FUNCTION_INFO_V1(pg_stat_errors);
 
 typedef struct pgseHashKey
 {
@@ -38,7 +38,7 @@ static emit_log_hook_type prev_emit_log_hook = NULL;
 static int pgse_max = 5000; /* max # errors to track */
 
 static void
-pg_stat_error_log_hook(ErrorData *edata)
+pg_stat_errors_log_hook(ErrorData *edata)
 {
 	bool found;
 	pgseHashKey key;
@@ -94,7 +94,7 @@ pgse_shmem_request(void)
 		prev_shmem_request_hook();
 
 	RequestAddinShmemSpace(pgse_memsize());
-	RequestNamedLWLockTranche("pg_stat_error", 1);
+	RequestNamedLWLockTranche("pg_stat_errors", 1);
 }
 
 static void
@@ -115,7 +115,7 @@ pgse_shmem_startup(void)
 	info.keysize = sizeof(pgseHashKey);
 	info.entrysize = sizeof(pgseEntry);
 	pgse_hash =
-		ShmemInitHash("pg_stat_error hash", pgse_max, pgse_max, &info, HASH_ELEM | HASH_BLOBS);
+		ShmemInitHash("pg_stat_errors hash", pgse_max, pgse_max, &info, HASH_ELEM | HASH_BLOBS);
 
 	LWLockRelease(AddinShmemInitLock);
 }
@@ -127,7 +127,7 @@ _PG_init(void)
 		return;
 
 	prev_emit_log_hook = emit_log_hook;
-	emit_log_hook = pg_stat_error_log_hook;
+	emit_log_hook = pg_stat_errors_log_hook;
 	prev_shmem_request_hook = shmem_request_hook;
 	shmem_request_hook = pgse_shmem_request;
 	prev_shmem_startup_hook = shmem_startup_hook;
@@ -140,10 +140,10 @@ _PG_fini(void)
 	emit_log_hook = prev_emit_log_hook;
 }
 
-#define PG_STAT_ERROR_COLS 6
+#define pg_stat_errors_COLS 6
 
 Datum
-pg_stat_error(PG_FUNCTION_ARGS)
+pg_stat_errors(PG_FUNCTION_ARGS)
 {
 	ReturnSetInfo *rsinfo = (ReturnSetInfo *) fcinfo->resultinfo;
 	HASH_SEQ_STATUS hash_seq;
@@ -153,15 +153,15 @@ pg_stat_error(PG_FUNCTION_ARGS)
 	if (!pgse_hash)
 		ereport(ERROR,
 				(errcode(ERRCODE_OBJECT_NOT_IN_PREREQUISITE_STATE),
-				 errmsg("pg_stat_error must be loaded via \"shared_preload_libraries\"")));
+				 errmsg("pg_stat_errors must be loaded via \"shared_preload_libraries\"")));
 
 	InitMaterializedSRF(fcinfo, 0);
 
 	hash_seq_init(&hash_seq, pgse_hash);
 	while ((entry = hash_seq_search(&hash_seq)) != NULL)
 	{
-		Datum values[PG_STAT_ERROR_COLS];
-		bool nulls[PG_STAT_ERROR_COLS];
+		Datum values[pg_stat_errors_COLS];
+		bool nulls[pg_stat_errors_COLS];
 		int i = 0;
 
 		memset(values, 0, sizeof(values));

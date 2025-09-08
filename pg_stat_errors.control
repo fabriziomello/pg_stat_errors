@@ -1,5 +1,5 @@
-# pg_stat_error
+# pg_stat_errors
 comment = 'Track Error Stats'
 default_version = '0.1'
-module_pathname = '$libdir/pg_stat_error'
+module_pathname = '$libdir/pg_stat_errors'
 relocatable = true
