@@ -5,9 +5,9 @@ SELECT 1/0;
 ERROR:  22012: division by zero
 LOCATION:  int4div, int.c:841
 SELECT * FROM pg_stat_error();
- userid | dbid  | error_level | error_code | counter 
---------+-------+-------------+------------+---------
-     10 | 16384 | ERROR       | 22012      |       1
+ userid | dbid  | error_level | error_code |  backend_type  | counter 
+--------+-------+-------------+------------+----------------+---------
+     10 | 16384 | ERROR       | 22012      | client backend |       1
 (1 row)
 
 \set ON_ERROR_STOP 1

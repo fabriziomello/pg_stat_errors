@@ -6,6 +6,7 @@ CREATE FUNCTION pg_stat_error(
     OUT dbid oid,
     OUT error_level text,
     OUT error_code text,
+    OUT backend_type text,
     OUT counter int8
 )
 RETURNS SETOF record

@@ -20,6 +20,7 @@ typedef struct pgseHashKey
 	Oid dbid;
 	int elevel;
 	int sqlerrcode;
+	BackendType backend_type;
 } pgseHashKey;
 
 typedef struct pgseEntry
@@ -49,12 +50,11 @@ pg_stat_error_log_hook(ErrorData *edata)
 		goto done;
 	}
 
-	key = (pgseHashKey){
-		.userid = GetUserId(),
-		.dbid = MyDatabaseId,
-		.elevel = edata->elevel,
-		.sqlerrcode = edata->sqlerrcode,
-	};
+	key = (pgseHashKey){ .userid = GetUserId(),
+						 .dbid = MyDatabaseId,
+						 .elevel = edata->elevel,
+						 .sqlerrcode = edata->sqlerrcode,
+						 .backend_type = MyBackendType };
 	entry = (pgseEntry *) hash_search(pgse_hash, &key, HASH_ENTER, &found);
 
 	if (!found)
@@ -140,7 +140,7 @@ _PG_fini(void)
 	emit_log_hook = prev_emit_log_hook;
 }
 
-#define PG_STAT_ERROR_COLS 5
+#define PG_STAT_ERROR_COLS 6
 
 Datum
 pg_stat_error(PG_FUNCTION_ARGS)
@@ -177,6 +177,7 @@ pg_stat_error(PG_FUNCTION_ARGS)
 			nulls[i++] = true;
 		values[i++] = PointerGetDatum(cstring_to_text(error_severity(entry->key.elevel)));
 		values[i++] = PointerGetDatum(cstring_to_text(unpack_sql_state(entry->key.sqlerrcode)));
+		values[i++] = PointerGetDatum(cstring_to_text(GetBackendTypeDesc(entry->key.backend_type)));
 		values[i++] = Int64GetDatum(entry->counter);
 
 		tuplestore_putvalues(rsinfo->setResult, rsinfo->setDesc, values, nulls);
